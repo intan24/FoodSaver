@@ -111,6 +111,9 @@ class _DashboardPageState extends State<DashboardPage> {
     final filteredItems = _activeFilter == 'All'
         ? _foodItems
         : _foodItems.where((item) => item.location == _activeFilter).toList();
+    final int itemCount = filteredItems.length;
+    final String itemCountLabel =
+        '$itemCount ${itemCount == 1 ? 'item' : 'items'}';
 
     return Scaffold(
       body: SafeArea(
@@ -170,7 +173,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   Text(
-                    '${filteredItems.length} items',
+                    itemCountLabel,
                     style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
                   ),
                 ],
