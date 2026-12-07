@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../constants/colors.dart';
 import 'login_page.dart';
 import 'package:flutter_application_1/models/food_item.dart';
+import 'package:flutter_application_1/screens/add_food_page.dart';
+import 'package:flutter_application_1/screens/food_details_page.dart';
 
 class DashboardPage extends StatefulWidget {
   final String userName;
@@ -64,6 +66,44 @@ class _DashboardPageState extends State<DashboardPage> {
         ],
       ),
     );
+  }
+
+  Future<void> _openAddFoodPage() async {
+    final FoodItem? item = await Navigator.of(context).push<FoodItem>(
+      MaterialPageRoute<FoodItem>(
+        builder: (context) => const AddFoodPage(),
+      ),
+    );
+
+    if (!mounted) return;
+    if (item == null) return;
+
+    setState(() => _foodItems.add(item));
+  }
+
+  Future<void> _openFoodDetails(FoodItem item) async {
+    final Object? result = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute<Object?>(
+        builder: (context) => FoodDetailsPage(item: item),
+      ),
+    );
+
+    if (!mounted || result == null) return;
+
+    setState(() {
+      final int index = _foodItems.indexOf(item);
+
+      if (result is FoodItem) {
+        // Hasil edit: ganti item lama di posisi yang sama.
+        if (index == -1) {
+          _foodItems.add(result);
+        } else {
+          _foodItems[index] = result;
+        }
+      } else if (result == kFoodDetailsUsed || result == kFoodDetailsDeleted) {
+        _foodItems.remove(item);
+      }
+    });
   }
 
   @override
@@ -167,11 +207,7 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Fitur Add Food sementara dimatikan')),
-          );
-        },
+        onPressed: _openAddFoodPage,
         backgroundColor: kPrimaryGreen,
         shape: const CircleBorder(),
         child: const Icon(Icons.add, color: Colors.white, size: 28),
@@ -273,69 +309,78 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildFoodCard(FoodItem item) {
     final isUrgent = item.isUrgent;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
         color: Colors.white,
-        border: Border.all(color: Colors.grey.shade200),
         borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 60,
-            height: 60,
+        child: InkWell(
+          onTap: () => _openFoodDetails(item),
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8F9FA),
-              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade200),
+              borderRadius: BorderRadius.circular(16),
             ),
-            alignment: Alignment.center,
-            child: Text(item.emoji, style: const TextStyle(fontSize: 32)),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  item.name,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8F9FA),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(item.emoji, style: const TextStyle(fontSize: 32)),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.name,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.location,
+                        style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        item.expiryLabel,
+                        style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  item.location,
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  item.expiryLabel,
-                  style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isUrgent
+                        ? const Color(0xFFFBECEB)
+                        : const Color(0xFFEDF6F1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    item.daysLabel,
+                    style: TextStyle(
+                      color: isUrgent ? const Color(0xFFD45858) : kPrimaryGreen,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: isUrgent
-                  ? const Color(0xFFFBECEB)
-                  : const Color(0xFFEDF6F1),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              item.daysLabel,
-              style: TextStyle(
-                color: isUrgent ? const Color(0xFFD45858) : kPrimaryGreen,
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

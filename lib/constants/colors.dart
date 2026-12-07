@@ -9,3 +9,6 @@ const Color kGreyText = Color(0xFF8A8F98);
 const Color kBorderGrey = Color(0xFFE5E7EB);
 const Color kDanger = Color(0xFFD64545);
 const Color kDangerBg = Color(0xFFFDECEC);
+
+const Color kWarning = Color(0xFFB45309);
+const Color kWarningBg = Color(0xFFFEF3C7);
