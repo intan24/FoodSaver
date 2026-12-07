@@ -2,26 +2,39 @@ import 'package:flutter/material.dart';
 import '../constants/colors.dart';
 import 'login_page.dart';
 import 'package:flutter_application_1/models/food_item.dart';
+import 'package:flutter_application_1/models/history_entry.dart';
 import 'package:flutter_application_1/screens/add_food_page.dart';
 import 'package:flutter_application_1/screens/food_details_page.dart';
+import 'package:flutter_application_1/screens/stats_page.dart';
 
 class DashboardPage extends StatefulWidget {
   final String userName;
+  final List<FoodItem>? initialItems;
+  final ValueChanged<HistoryEntry>? onHistoryAdded;
+  final DateTime Function()? nowProvider;
 
-  const DashboardPage({super.key, required this.userName});
+  const DashboardPage({
+    super.key,
+    required this.userName,
+    this.initialItems,
+    this.onHistoryAdded,
+    this.nowProvider,
+  });
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
-class _DashboardPageState extends State<DashboardPage> {
+class _DashboardPageState extends State<DashboardPage>
+    with WidgetsBindingObserver {
   int _bottomNavIndex = 0;
   String _activeFilter = 'All';
 
+  DateTime get _now => (widget.nowProvider?.call() ?? DateTime.now()).toLocal();
+
   static DateTime _inDays(int days) => DateTime.now().add(Duration(days: days));
 
-  // Data contoh. Tanggalnya relatif terhadap hari ini.
-  final List<FoodItem> _foodItems = [
+  static List<FoodItem> _defaultFoodItems() => [
     FoodItem(
       name: 'Whole milk',
       location: 'Shared Fridge',
@@ -41,6 +54,67 @@ class _DashboardPageState extends State<DashboardPage> {
       emoji: '🍜',
     ),
   ];
+
+  final List<FoodItem> _foodItems = [];
+  final List<HistoryEntry> _historyEntries = [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _foodItems.addAll(widget.initialItems ?? _defaultFoodItems());
+    _checkExpiredItems();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      setState(_checkExpiredItems);
+    }
+  }
+
+  void _recordHistory(FoodItem item, HistoryStatus status) {
+    final entry = HistoryEntry(
+      item: item,
+      status: status,
+      date: _now,
+    );
+    _historyEntries.add(entry);
+    widget.onHistoryAdded?.call(entry);
+  }
+
+  bool _isSameFoodItem(FoodItem a, FoodItem b) {
+    return a.name == b.name &&
+        a.location == b.location &&
+        a.emoji == b.emoji &&
+        a.expiry.year == b.expiry.year &&
+        a.expiry.month == b.expiry.month &&
+        a.expiry.day == b.expiry.day;
+  }
+
+  void _checkExpiredItems() {
+    final now = _now;
+    final expiredItems = _foodItems
+        .where((item) => item.isExpiredOn(now))
+        .toList();
+    for (final item in expiredItems) {
+      final alreadyRecorded = _historyEntries.any(
+        (entry) =>
+            entry.status == HistoryStatus.expired &&
+            _isSameFoodItem(entry.item, item),
+      );
+      if (!alreadyRecorded) {
+        _recordHistory(item, HistoryStatus.expired);
+      }
+      _foodItems.remove(item);
+    }
+  }
 
   void _showLogoutDialog() {
     showDialog(
@@ -68,17 +142,37 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Future<void> _openAddFoodPage() async {
+  Future<void> _openAddFoodPage({FoodItem? initialItem}) async {
     final FoodItem? item = await Navigator.of(context).push<FoodItem>(
       MaterialPageRoute<FoodItem>(
-        builder: (context) => const AddFoodPage(),
+        builder: (context) => AddFoodPage(initialItem: initialItem),
       ),
     );
 
     if (!mounted) return;
     if (item == null) return;
 
-    setState(() => _foodItems.add(item));
+    setState(() {
+      _foodItems.add(item);
+      _checkExpiredItems();
+    });
+  }
+
+  Future<void> _addFoodAgain(HistoryEntry entry) async {
+    final now = _now;
+    final nextWeek = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).add(const Duration(days: 7));
+    final prefillItem = FoodItem(
+      name: entry.item.name,
+      location: entry.item.location,
+      expiry: entry.item.isExpiredOn(now) ? nextWeek : entry.item.expiry,
+      emoji: entry.item.emoji,
+    );
+
+    await _openAddFoodPage(initialItem: prefillItem);
   }
 
   Future<void> _openFoodDetails(FoodItem item) async {
@@ -100,121 +194,35 @@ class _DashboardPageState extends State<DashboardPage> {
         } else {
           _foodItems[index] = result;
         }
-      } else if (result == kFoodDetailsUsed || result == kFoodDetailsDeleted) {
-        _foodItems.remove(item);
+        _checkExpiredItems();
+      } else if (result == kFoodDetailsUsed) {
+        if (index != -1) {
+          _recordHistory(item, HistoryStatus.used);
+          _foodItems.removeAt(index);
+        }
+      } else if (result == kFoodDetailsDeleted) {
+        if (index != -1) {
+          _recordHistory(item, HistoryStatus.deleted);
+          _foodItems.removeAt(index);
+        }
       }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final filteredItems = _activeFilter == 'All'
-        ? _foodItems
-        : _foodItems.where((item) => item.location == _activeFilter).toList();
-    final int itemCount = filteredItems.length;
-    final String itemCountLabel =
-        '$itemCount ${itemCount == 1 ? 'item' : 'items'}';
-
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Hi, ${widget.userName}! 👋',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'A little less waste. A little more saved.',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey.shade600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  InkWell(
-                    onTap: _showLogoutDialog,
-                    customBorder: const CircleBorder(),
-                    child: const CircleAvatar(
-                      radius: 24,
-                      backgroundColor: Color(0xFFEDF6F1),
-                      child: Icon(Icons.person_outline, color: kPrimaryGreen),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              _buildAlertCard(),
-              const SizedBox(height: 32),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    'Your food',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  Text(
-                    itemCountLabel,
-                    style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildChip('All'),
-                    _buildChip('Shared Fridge'),
-                    _buildChip('Room Cabinet'),
-                    _buildChip('Desk'),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              filteredItems.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.only(top: 40),
-                      child: Center(child: Text('No items in this category')),
-                    )
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: filteredItems.length,
-                      itemBuilder: (context, index) {
-                        return _buildFoodCard(filteredItems[index]);
-                      },
-                    ),
-              const SizedBox(height: 80),
-            ],
-          ),
-        ),
+        child: _buildCurrentTab(),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openAddFoodPage,
-        backgroundColor: kPrimaryGreen,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.add, color: Colors.white, size: 28),
-      ),
+      floatingActionButton: _bottomNavIndex == 0
+          ? FloatingActionButton(
+              onPressed: () => _openAddFoodPage(),
+              backgroundColor: kPrimaryGreen,
+              shape: const CircleBorder(),
+              child: const Icon(Icons.add, color: Colors.white, size: 28),
+            )
+          : null,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _bottomNavIndex,
         onTap: (index) => setState(() => _bottomNavIndex = index),
@@ -227,6 +235,121 @@ class _DashboardPageState extends State<DashboardPage> {
             icon: Icon(Icons.settings),
             label: 'Settings',
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCurrentTab() {
+    switch (_bottomNavIndex) {
+      case 1:
+        return StatsPage(
+          historyEntries: _historyEntries,
+          onAddAgain: _addFoodAgain,
+        );
+      case 2:
+        return const Center(child: Text('Settings coming soon'));
+      default:
+        return _buildHomeBody();
+    }
+  }
+
+  Widget _buildHomeBody() {
+    final filteredItems = _activeFilter == 'All'
+        ? _foodItems
+        : _foodItems.where((item) => item.location == _activeFilter).toList();
+    final int itemCount = filteredItems.length;
+    final String itemCountLabel =
+        '$itemCount ${itemCount == 1 ? 'item' : 'items'}';
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hi, ${widget.userName}! 👋',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'A little less waste. A little more saved.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              InkWell(
+                onTap: _showLogoutDialog,
+                customBorder: const CircleBorder(),
+                child: const CircleAvatar(
+                  radius: 24,
+                  backgroundColor: Color(0xFFEDF6F1),
+                  child: Icon(Icons.person_outline, color: kPrimaryGreen),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          _buildAlertCard(),
+          const SizedBox(height: 32),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Text(
+                'Your food',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              Text(
+                itemCountLabel,
+                style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildChip('All'),
+                _buildChip('Shared Fridge'),
+                _buildChip('Room Cabinet'),
+                _buildChip('Desk'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          filteredItems.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.only(top: 40),
+                  child: Center(child: Text('No items in this category')),
+                )
+              : ListView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: filteredItems.length,
+                  itemBuilder: (context, index) {
+                    return _buildFoodCard(filteredItems[index]);
+                  },
+                ),
+          const SizedBox(height: 80),
         ],
       ),
     );
