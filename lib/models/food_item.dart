@@ -19,6 +19,18 @@ class FoodItem {
     return exp.difference(today).inDays;
   }
 
+  /// True jika tanggal kedaluwarsa sudah melewati [referenceDate] (default hari ini lokal).
+  bool isExpiredOn([DateTime? referenceDate]) {
+    final now = (referenceDate ?? DateTime.now()).toLocal();
+    final localExpiry = expiry.isUtc ? expiry.toLocal() : expiry;
+    final today = DateTime(now.year, now.month, now.day);
+    final exp = DateTime(localExpiry.year, localExpiry.month, localExpiry.day);
+    return exp.isBefore(today);
+  }
+
+  /// True jika tanggal kedaluwarsa sudah melewati hari ini.
+  bool get isExpired => isExpiredOn();
+
   bool get isUrgent => daysLeft <= 3;
 
   String get daysLabel {

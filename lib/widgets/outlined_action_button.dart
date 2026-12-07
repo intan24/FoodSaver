@@ -7,12 +7,18 @@ class OutlinedActionButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback? onPressed;
+  final Color foregroundColor;
+  final Color borderColor;
+  final Color backgroundColor;
 
   const OutlinedActionButton({
     super.key,
     required this.label,
     required this.icon,
     this.onPressed,
+    this.foregroundColor = kDarkGreen,
+    this.borderColor = kBorderGrey,
+    this.backgroundColor = Colors.white,
   });
 
   @override
@@ -28,9 +34,9 @@ class OutlinedActionButton extends StatelessWidget {
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
         style: OutlinedButton.styleFrom(
-          foregroundColor: kDarkGreen,
-          backgroundColor: Colors.white,
-          side: const BorderSide(color: kBorderGrey),
+          foregroundColor: foregroundColor,
+          backgroundColor: backgroundColor,
+          side: BorderSide(color: borderColor),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
