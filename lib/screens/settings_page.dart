@@ -1,0 +1,384 @@
+import 'package:flutter/material.dart';
+import '../constants/colors.dart';
+import 'login_page.dart';
+import 'profile_page.dart';
+
+class SettingsPage extends StatefulWidget {
+  final String userName;
+  final int totalItems;
+  final int expiringSoonItems;
+  final ValueChanged<String>? onNameChanged;
+
+  const SettingsPage({
+    super.key,
+    required this.userName,
+    required this.totalItems,
+    required this.expiringSoonItems,
+    this.onNameChanged,
+  });
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  static const Color _primaryTextColor = Color(0xFF1E293B);
+  static const Color _softGreenBg = Color(0xFFEDF6F1);
+  static const Color _dangerBg = Color(0xFFFBECEB);
+  static const Color _dangerText = Color(0xFFD45858);
+
+  static const List<String> _reminderOptions = ['1 Day', '2 Days', '3 Days'];
+  static const List<String> _storageLocations = [
+    'Shared Fridge',
+    'Room Cabinet',
+    'Desk',
+  ];
+
+  bool _expirationAlerts = true;
+  String _selectedReminder = '2 Days';
+  bool _autoRemoveExpired = false;
+
+  void _openProfile() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => ProfilePage(
+          userName: widget.userName,
+          totalItems: widget.totalItems,
+          expiringSoonItems: widget.expiringSoonItems,
+          onNameChanged: widget.onNameChanged,
+        ),
+      ),
+    );
+  }
+
+  void _showStorageLocationsDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Storage Locations',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: _primaryTextColor,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: _storageLocations
+              .map(
+                (location) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: _buildIconBox(Icons.kitchen_outlined),
+                  title: Text(
+                    location,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: _primaryTextColor,
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text(
+              'Close',
+              style: TextStyle(
+                color: kPrimaryGreen,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLogoutDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Log Out',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: _primaryTextColor,
+          ),
+        ),
+        content: const Text('Are you sure you want to log out?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (context) => const LoginPage()),
+                (Route<dynamic> route) => false,
+              );
+            },
+            child: const Text(
+              'Log Out',
+              style: TextStyle(
+                color: _dangerText,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildIconBox(IconData icon) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: _softGreenBg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, size: 20, color: kPrimaryGreen),
+    );
+  }
+
+  Widget _buildSectionCard(List<Widget> children) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: Colors.grey.shade200),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: children,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Settings',
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: _primaryTextColor,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Manage your preferences and notifications.',
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.grey.shade600,
+            ),
+          ),
+          const SizedBox(height: 24),
+          _buildSectionCard([
+            SwitchListTile(
+              value: _expirationAlerts,
+              onChanged: (value) => setState(() => _expirationAlerts = value),
+              activeThumbColor: Colors.white,
+              activeTrackColor: kPrimaryGreen,
+              secondary: _buildIconBox(Icons.notifications_none),
+              title: const Text(
+                'Expiration Alerts',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: _primaryTextColor,
+                ),
+              ),
+              subtitle: Text(
+                'Get notified before food expires',
+                style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+              ),
+            ),
+            Divider(height: 1, color: Colors.grey.shade200),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Remind Me Before',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: _primaryTextColor,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: _reminderOptions.map((option) {
+                      final isSelected = _selectedReminder == option;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: GestureDetector(
+                          onTap: () =>
+                              setState(() => _selectedReminder = option),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? kPrimaryGreen
+                                  : const Color(0xFFF8F9FA),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              option,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Colors.white
+                                    : Colors.grey.shade600,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          _buildSectionCard([
+            ListTile(
+              onTap: _showStorageLocationsDialog,
+              leading: _buildIconBox(Icons.inventory_2_outlined),
+              title: const Text(
+                'Storage Locations',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: _primaryTextColor,
+                ),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${_storageLocations.length} Places',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey.shade500,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(Icons.chevron_right, color: Colors.grey.shade400),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: Colors.grey.shade200),
+            SwitchListTile(
+              value: _autoRemoveExpired,
+              onChanged: (value) => setState(() => _autoRemoveExpired = value),
+              activeThumbColor: Colors.white,
+              activeTrackColor: kPrimaryGreen,
+              secondary: _buildIconBox(Icons.auto_delete_outlined),
+              title: const Text(
+                'Auto-Remove Expired',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: _primaryTextColor,
+                ),
+              ),
+              subtitle: Text(
+                'Clear items after expiration date',
+                style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          _buildSectionCard([
+            ListTile(
+              onTap: _openProfile,
+              leading: _buildIconBox(Icons.person_outline),
+              title: const Text(
+                'View Profile',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: _primaryTextColor,
+                ),
+              ),
+              trailing: Icon(Icons.chevron_right, color: Colors.grey.shade400),
+            ),
+            Divider(height: 1, color: Colors.grey.shade200),
+            ListTile(
+              leading: _buildIconBox(Icons.info_outline),
+              title: const Text(
+                'App Version',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: _primaryTextColor,
+                ),
+              ),
+              trailing: Text(
+                '1.0.0',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey.shade500,
+                ),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: ElevatedButton.icon(
+              onPressed: _showLogoutDialog,
+              icon: const Icon(Icons.logout, color: _dangerText, size: 20),
+              label: const Text(
+                'Log Out',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: _dangerText,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _dangerBg,
+                foregroundColor: _dangerText,
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
-import 'login_page.dart';
+import 'profile_page.dart';
+import 'settings_page.dart';
 import 'package:flutter_application_1/models/food_item.dart';
 import 'package:flutter_application_1/models/history_entry.dart';
 import 'package:flutter_application_1/screens/add_food_page.dart';
@@ -29,6 +30,7 @@ class _DashboardPageState extends State<DashboardPage>
     with WidgetsBindingObserver {
   int _bottomNavIndex = 0;
   String _activeFilter = 'All';
+  late String _userName;
 
   DateTime get _now => (widget.nowProvider?.call() ?? DateTime.now()).toLocal();
 
@@ -61,9 +63,18 @@ class _DashboardPageState extends State<DashboardPage>
   @override
   void initState() {
     super.initState();
+    _userName = widget.userName;
     WidgetsBinding.instance.addObserver(this);
     _foodItems.addAll(widget.initialItems ?? _defaultFoodItems());
     _checkExpiredItems();
+  }
+
+  @override
+  void didUpdateWidget(covariant DashboardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userName != widget.userName) {
+      _userName = widget.userName;
+    }
   }
 
   @override
@@ -116,28 +127,20 @@ class _DashboardPageState extends State<DashboardPage>
     }
   }
 
-  void _showLogoutDialog() {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Logout'),
-        content: const Text('Are you sure you want to log out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop(); // tutup dialog
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (context) => const LoginPage()),
-                (Route<dynamic> route) => false,
-              );
-            },
-            child: const Text('Logout', style: TextStyle(color: Colors.red)),
-          ),
-        ],
+  void _openProfilePage() {
+    final urgentItems = _foodItems.where((item) => item.isUrgent).length;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => ProfilePage(
+          userName: _userName,
+          totalItems: _foodItems.length,
+          expiringSoonItems: urgentItems,
+          onNameChanged: (newName) {
+            setState(() {
+              _userName = newName;
+            });
+          },
+        ),
       ),
     );
   }
@@ -248,7 +251,16 @@ class _DashboardPageState extends State<DashboardPage>
           onAddAgain: _addFoodAgain,
         );
       case 2:
-        return const Center(child: Text('Settings coming soon'));
+        return SettingsPage(
+          userName: _userName,
+          totalItems: _foodItems.length,
+          expiringSoonItems: _foodItems.where((item) => item.isUrgent).length,
+          onNameChanged: (newName) {
+            setState(() {
+              _userName = newName;
+            });
+          },
+        );
       default:
         return _buildHomeBody();
     }
@@ -275,7 +287,7 @@ class _DashboardPageState extends State<DashboardPage>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Hi, ${widget.userName}! 👋',
+                      'Hi, $_userName! 👋',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -295,9 +307,8 @@ class _DashboardPageState extends State<DashboardPage>
                 ),
               ),
               const SizedBox(width: 12),
-              InkWell(
-                onTap: _showLogoutDialog,
-                customBorder: const CircleBorder(),
+              GestureDetector(
+                onTap: _openProfilePage,
                 child: const CircleAvatar(
                   radius: 24,
                   backgroundColor: Color(0xFFEDF6F1),
