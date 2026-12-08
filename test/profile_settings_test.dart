@@ -141,4 +141,29 @@ void main() {
       expect(find.byType(LoginPage), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Check button opens Expiring Soon bottom sheet with only urgent items',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DashboardPage(
+            userName: 'Anggun',
+            initialItems: sampleItems(),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Check'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Expiring Soon'), findsOneWidget);
+      expect(find.text('2 items'), findsOneWidget);
+      // Whole milk (2 days) and Sliced bread (1 day) appear both in dashboard and bottom sheet
+      expect(find.text('Whole milk'), findsNWidgets(2));
+      expect(find.text('Sliced bread'), findsNWidgets(2));
+      // Instant noodles (8 days) is not urgent, so it only appears once (in dashboard)
+      expect(find.text('Instant noodles'), findsOneWidget);
+    },
+  );
 }

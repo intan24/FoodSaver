@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
+import '../services/auth_service.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/custom_text_field.dart';
 
@@ -12,15 +13,55 @@ class RegisterPage extends StatefulWidget {
 
 class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  void _showMessage(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: isError ? kDanger : kPrimaryGreen,
+        ),
+      );
+  }
 
   void _handleRegister() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Account created successfully! Please log in.'),
-        backgroundColor: kPrimaryGreen,
-      ),
+    final password = _passwordController.text;
+    final confirmPassword = _confirmPasswordController.text;
+
+    if (password != confirmPassword) {
+      _showMessage('Passwords do not match.', isError: true);
+      return;
+    }
+
+    final result = AuthService.instance.register(
+      fullName: _nameController.text,
+      email: _emailController.text,
+      password: password,
     );
 
+    if (!result.success) {
+      _showMessage(
+        result.errorMessage ?? 'Registration failed.',
+        isError: true,
+      );
+      return;
+    }
+
+    _showMessage('Account created successfully! Please log in.');
     Navigator.pop(context);
   }
 
@@ -47,20 +88,23 @@ class _RegisterPageState extends State<RegisterPage> {
                 icon: Icons.person_outline,
               ),
               const SizedBox(height: 20),
-              const CustomTextField(
+              CustomTextField(
+                controller: _emailController,
                 label: 'Email',
                 hint: 'name@example.com',
                 icon: Icons.email_outlined,
               ),
               const SizedBox(height: 20),
-              const CustomTextField(
+              CustomTextField(
+                controller: _passwordController,
                 label: 'Password',
                 hint: 'Enter password',
                 icon: Icons.lock_outline,
                 isPassword: true,
               ),
               const SizedBox(height: 20),
-              const CustomTextField(
+              CustomTextField(
+                controller: _confirmPasswordController,
                 label: 'Confirm Password',
                 hint: 'Confirm password',
                 icon: Icons.lock_outline,

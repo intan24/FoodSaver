@@ -366,6 +366,129 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 
+  void _showExpiringSoonSheet() {
+    final expiringItems =
+        _foodItems.where((item) => item.isUrgent).toList()
+          ..sort((a, b) => a.daysLeft.compareTo(b.daysLeft));
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Expiring Soon',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: expiringItems.isEmpty
+                          ? const Color(0xFFEDF6F1)
+                          : const Color(0xFFFBECEB),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '${expiringItems.length} ${expiringItems.length == 1 ? 'item' : 'items'}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: expiringItems.isEmpty
+                            ? kPrimaryGreen
+                            : const Color(0xFFD45858),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                expiringItems.isEmpty
+                    ? 'Nothing is expiring soon.'
+                    : "Enjoy them before they're gone.",
+                style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 16),
+              if (expiringItems.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.check_circle_outline,
+                          color: kPrimaryGreen,
+                          size: 48,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'All your food items are still fresh!',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(sheetContext).size.height * 0.5,
+                  ),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: expiringItems.length,
+                    itemBuilder: (context, index) {
+                      final item = expiringItems[index];
+                      return _buildFoodCard(
+                        item,
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          _openFoodDetails(item);
+                        },
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildAlertCard() {
     final urgentItems = _foodItems.where((item) => item.isUrgent).length;
     final title = urgentItems == 0
@@ -404,7 +527,7 @@ class _DashboardPageState extends State<DashboardPage>
                 style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
               ),
               ElevatedButton(
-                onPressed: () {},
+                onPressed: _showExpiringSoonSheet,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: kPrimaryGreen,
                   foregroundColor: Colors.white,
@@ -444,7 +567,7 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 
-  Widget _buildFoodCard(FoodItem item) {
+  Widget _buildFoodCard(FoodItem item, {VoidCallback? onTap}) {
     final isUrgent = item.isUrgent;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -452,7 +575,7 @@ class _DashboardPageState extends State<DashboardPage>
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
-          onTap: () => _openFoodDetails(item),
+          onTap: onTap ?? () => _openFoodDetails(item),
           borderRadius: BorderRadius.circular(16),
           child: Container(
             padding: const EdgeInsets.all(12),
