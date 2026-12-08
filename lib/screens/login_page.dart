@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
+import '../services/auth_service.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/custom_text_field.dart';
 import 'register_page.dart';
@@ -14,25 +15,39 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   void _handleLogin() {
-    String email = _emailController.text.trim();
-    String extractedName = 'User';
+    final result = AuthService.instance.login(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
 
-    // Logika untuk mengambil nama dari email
-    if (email.isNotEmpty) {
-      if (email.contains('@')) {
-        String prefix = email.split('@')[0];
-        extractedName = prefix[0].toUpperCase() + prefix.substring(1);
-      } else {
-        extractedName = email[0].toUpperCase() + email.substring(1);
-      }
+    if (!result.success || result.account == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              result.errorMessage ?? 'Account not found. Please sign up first.',
+            ),
+            backgroundColor: kDanger,
+          ),
+        );
+      return;
     }
 
     // Pindah ke Dashboard dan hapus halaman Login dari history
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (context) => DashboardPage(userName: extractedName),
+        builder: (context) => DashboardPage(userName: result.account!.fullName),
       ),
       (Route<dynamic> route) => false,
     );
@@ -67,7 +82,8 @@ class _LoginPageState extends State<LoginPage> {
                 icon: Icons.email_outlined,
               ),
               const SizedBox(height: 20),
-              const CustomTextField(
+              CustomTextField(
+                controller: _passwordController,
                 label: 'Password',
                 hint: 'Enter password',
                 icon: Icons.lock_outline,
