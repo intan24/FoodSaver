@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
+import '../services/auth_service.dart';
 
 class ProfilePage extends StatefulWidget {
   final String userName;
@@ -39,6 +40,10 @@ class _ProfilePageState extends State<ProfilePage> {
   String get _displayEmail {
     if (widget.email != null && widget.email!.trim().isNotEmpty) {
       return widget.email!.trim();
+    }
+    final registeredEmail = AuthService.instance.currentUserEmail;
+    if (registeredEmail != null && registeredEmail.trim().isNotEmpty) {
+      return registeredEmail.trim();
     }
     final sanitized = _currentName
         .trim()

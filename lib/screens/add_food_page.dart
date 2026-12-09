@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import 'package:flutter_application_1/constants/colors.dart';
 import 'package:flutter_application_1/models/food_item.dart';
+import 'package:flutter_application_1/widgets/app_logo.dart';
 import 'package:flutter_application_1/widgets/category_icon_tile.dart';
 import 'package:flutter_application_1/widgets/primary_button.dart';
 import 'package:flutter_application_1/widgets/storage_chip.dart';
@@ -181,6 +182,10 @@ class _AddFoodPageState extends State<AddFoodPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Center(
+                    child: SizedBox(width: 64, height: 64, child: buildAppLogo()),
+                  ),
+                  const SizedBox(height: 16),
                   const Text(
                     'Keep track, waste less.',
                     style: TextStyle(
