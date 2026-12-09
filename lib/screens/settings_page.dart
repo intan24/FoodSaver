@@ -42,9 +42,13 @@ class _SettingsPageState extends State<SettingsPage> {
   static const String _prefReminder = 'settings_remind_before';
   static const String _prefAutoRemove = 'settings_auto_remove_expired';
 
-  bool _expirationAlerts = true;
-  String _selectedReminder = '2 Days';
-  bool _autoRemoveExpired = false;
+  static bool _cachedExpirationAlerts = true;
+  static String _cachedReminder = '2 Days';
+  static bool _cachedAutoRemoveExpired = false;
+
+  bool _expirationAlerts = _cachedExpirationAlerts;
+  String _selectedReminder = _cachedReminder;
+  bool _autoRemoveExpired = _cachedAutoRemoveExpired;
 
   @override
   void initState() {
@@ -57,12 +61,15 @@ class _SettingsPageState extends State<SettingsPage> {
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {
-        _expirationAlerts = prefs.getBool(_prefExpirationAlerts) ?? true;
+        _cachedExpirationAlerts = prefs.getBool(_prefExpirationAlerts) ?? true;
+        _expirationAlerts = _cachedExpirationAlerts;
         final savedReminder = prefs.getString(_prefReminder);
         if (savedReminder != null && _reminderOptions.contains(savedReminder)) {
+          _cachedReminder = savedReminder;
           _selectedReminder = savedReminder;
         }
-        _autoRemoveExpired = prefs.getBool(_prefAutoRemove) ?? false;
+        _cachedAutoRemoveExpired = prefs.getBool(_prefAutoRemove) ?? false;
+        _autoRemoveExpired = _cachedAutoRemoveExpired;
       });
     } catch (_) {
       // Abaikan pada lingkungan test tanpa platform channel.
@@ -240,6 +247,7 @@ class _SettingsPageState extends State<SettingsPage> {
             SwitchListTile(
               value: _expirationAlerts,
               onChanged: (value) {
+                _cachedExpirationAlerts = value;
                 setState(() => _expirationAlerts = value);
                 _saveBoolPref(_prefExpirationAlerts, value);
               },
@@ -281,6 +289,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         padding: const EdgeInsets.only(right: 8),
                         child: GestureDetector(
                           onTap: () {
+                            _cachedReminder = option;
                             setState(() => _selectedReminder = option);
                             _saveStringPref(_prefReminder, option);
                           },
@@ -359,6 +368,7 @@ class _SettingsPageState extends State<SettingsPage> {
             SwitchListTile(
               value: _autoRemoveExpired,
               onChanged: (value) {
+                _cachedAutoRemoveExpired = value;
                 setState(() => _autoRemoveExpired = value);
                 _saveBoolPref(_prefAutoRemove, value);
               },
