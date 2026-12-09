@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/food_item.dart';
 import '../models/history_entry.dart';
+import '../services/auth_service.dart';
 import '../services/notification_service.dart';
 
 /// Satu-satunya layer yang memanggil [NotificationService] untuk operasi CRUD bahan.
@@ -12,8 +13,9 @@ class FoodRepository {
 
   static final FoodRepository instance = FoodRepository._();
 
-  static const String _itemsKey = 'foodsaver_items_v1';
-  static const String _historyKey = 'foodsaver_history_v1';
+  String get _userScope => AuthService.instance.currentUserEmail ?? 'guest';
+  String get _itemsKey => 'foodsaver_items_v1_$_userScope';
+  String get _historyKey => 'foodsaver_history_v1_$_userScope';
 
   final NotificationService _notifications = NotificationService.instance;
   int _nextId = 1;
