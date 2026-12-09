@@ -38,7 +38,7 @@ class _RegisterPageState extends State<RegisterPage> {
       );
   }
 
-  void _handleRegister() {
+  Future<void> _handleRegister() async {
     final password = _passwordController.text;
     final confirmPassword = _confirmPasswordController.text;
 
@@ -47,11 +47,13 @@ class _RegisterPageState extends State<RegisterPage> {
       return;
     }
 
-    final result = AuthService.instance.register(
+    final result = await AuthService.instance.register(
       fullName: _nameController.text,
       email: _emailController.text,
       password: password,
     );
+
+    if (!mounted) return;
 
     if (!result.success) {
       _showMessage(

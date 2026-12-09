@@ -24,11 +24,13 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
-    final result = AuthService.instance.login(
+  Future<void> _handleLogin() async {
+    final result = await AuthService.instance.login(
       email: _emailController.text,
       password: _passwordController.text,
     );
+
+    if (!mounted) return;
 
     if (!result.success || result.account == null) {
       ScaffoldMessenger.of(context)

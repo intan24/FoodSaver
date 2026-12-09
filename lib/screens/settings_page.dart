@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
+import '../repositories/food_repository.dart';
 import 'login_page.dart';
 import 'profile_page.dart';
 
@@ -349,6 +351,41 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
             ),
+            if (kDebugMode) ...[
+              Divider(height: 1, color: Colors.grey.shade200),
+              ListTile(
+                onTap: () async {
+                  final scheduled = await FoodRepository.instance
+                      .scheduleDebugTestNotification();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          scheduled
+                              ? 'Notifikasi uji dijadwalkan untuk 1 menit dari sekarang.'
+                              : 'Izin notifikasi ditolak.',
+                        ),
+                      ),
+                    );
+                },
+                leading: _buildIconBox(Icons.notifications_active_outlined),
+                title: const Text(
+                  'Test Notification (Debug)',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: _primaryTextColor,
+                  ),
+                ),
+                subtitle: Text(
+                  'Kirim notifikasi uji 1 menit lagi',
+                  style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                ),
+                trailing: Icon(Icons.chevron_right, color: Colors.grey.shade400),
+              ),
+            ],
           ]),
           const SizedBox(height: 24),
           SizedBox(
