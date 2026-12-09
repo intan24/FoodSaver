@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/colors.dart';
 import '../repositories/food_repository.dart';
+import '../services/notification_service.dart';
 import 'login_page.dart';
 import 'profile_page.dart';
 
@@ -36,9 +38,50 @@ class _SettingsPageState extends State<SettingsPage> {
     'Desk',
   ];
 
+  static const String _prefExpirationAlerts = 'settings_expiration_alerts';
+  static const String _prefReminder = 'settings_remind_before';
+  static const String _prefAutoRemove = 'settings_auto_remove_expired';
+
   bool _expirationAlerts = true;
   String _selectedReminder = '2 Days';
   bool _autoRemoveExpired = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        _expirationAlerts = prefs.getBool(_prefExpirationAlerts) ?? true;
+        final savedReminder = prefs.getString(_prefReminder);
+        if (savedReminder != null && _reminderOptions.contains(savedReminder)) {
+          _selectedReminder = savedReminder;
+        }
+        _autoRemoveExpired = prefs.getBool(_prefAutoRemove) ?? false;
+      });
+    } catch (_) {
+      // Abaikan pada lingkungan test tanpa platform channel.
+    }
+  }
+
+  Future<void> _saveBoolPref(String key, bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(key, value);
+    } catch (_) {}
+  }
+
+  Future<void> _saveStringPref(String key, String value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(key, value);
+    } catch (_) {}
+  }
 
   void _openProfile() {
     Navigator.of(context).push(
@@ -196,7 +239,10 @@ class _SettingsPageState extends State<SettingsPage> {
           _buildSectionCard([
             SwitchListTile(
               value: _expirationAlerts,
-              onChanged: (value) => setState(() => _expirationAlerts = value),
+              onChanged: (value) {
+                setState(() => _expirationAlerts = value);
+                _saveBoolPref(_prefExpirationAlerts, value);
+              },
               activeThumbColor: Colors.white,
               activeTrackColor: kPrimaryGreen,
               secondary: _buildIconBox(Icons.notifications_none),
@@ -234,8 +280,10 @@ class _SettingsPageState extends State<SettingsPage> {
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: GestureDetector(
-                          onTap: () =>
-                              setState(() => _selectedReminder = option),
+                          onTap: () {
+                            setState(() => _selectedReminder = option);
+                            _saveStringPref(_prefReminder, option);
+                          },
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
@@ -263,6 +311,17 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       );
                     }).toList(),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Pengingat dikirim pukul '
+                    '${NotificationService.reminderHour.toString().padLeft(2, '0')}.'
+                    '${NotificationService.reminderMinute.toString().padLeft(2, '0')} '
+                    'pada hari yang dipilih',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey.shade500,
+                    ),
                   ),
                 ],
               ),
@@ -299,7 +358,10 @@ class _SettingsPageState extends State<SettingsPage> {
             Divider(height: 1, color: Colors.grey.shade200),
             SwitchListTile(
               value: _autoRemoveExpired,
-              onChanged: (value) => setState(() => _autoRemoveExpired = value),
+              onChanged: (value) {
+                setState(() => _autoRemoveExpired = value);
+                _saveBoolPref(_prefAutoRemove, value);
+              },
               activeThumbColor: Colors.white,
               activeTrackColor: kPrimaryGreen,
               secondary: _buildIconBox(Icons.auto_delete_outlined),

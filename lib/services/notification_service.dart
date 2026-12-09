@@ -19,6 +19,8 @@ class NotificationService {
   static const String _channelDescription =
       'Notifikasi pengingat bahan makanan yang akan segera kedaluwarsa';
   static const int _debugNotificationId = 999999;
+  static const int reminderHour = 8;
+  static const int reminderMinute = 0;
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -204,8 +206,8 @@ class NotificationService {
         targetDate.year,
         targetDate.month,
         targetDate.day,
-        8,
-        0,
+        reminderHour,
+        reminderMinute,
       );
 
       if (!scheduledDate.isAfter(now)) {
