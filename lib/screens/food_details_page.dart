@@ -206,12 +206,14 @@ class FoodDetailsPage extends StatelessWidget {
                     icon: Icons.check,
                     onPressed: () => Navigator.of(context).pop(kFoodDetailsUsed),
                   ),
-                  const SizedBox(height: 12),
-                  OutlinedActionButton(
-                    label: 'Edit Food',
-                    icon: Icons.edit_outlined,
-                    onPressed: () => _editFood(context),
-                  ),
+                  if (!item.isExpired) ...[
+                    const SizedBox(height: 12),
+                    OutlinedActionButton(
+                      label: 'Edit Food',
+                      icon: Icons.edit_outlined,
+                      onPressed: () => _editFood(context),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   OutlinedActionButton(
                     label: 'Delete Food',
