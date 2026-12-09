@@ -37,26 +37,7 @@ class _DashboardPageState extends State<DashboardPage>
 
   static DateTime _inDays(int days) => DateTime.now().add(Duration(days: days));
 
-  static List<FoodItem> _defaultFoodItems() => [
-    FoodItem(
-      name: 'Whole milk',
-      location: 'Shared Fridge',
-      expiry: _inDays(2),
-      emoji: '🥛',
-    ),
-    FoodItem(
-      name: 'Sliced bread',
-      location: 'Room Cabinet',
-      expiry: _inDays(1),
-      emoji: '🍞',
-    ),
-    FoodItem(
-      name: 'Instant noodles',
-      location: 'Desk',
-      expiry: _inDays(8),
-      emoji: '🍜',
-    ),
-  ];
+  static List<FoodItem> _defaultFoodItems() => [];
 
   final List<FoodItem> _foodItems = [];
   final List<HistoryEntry> _historyEntries = [];

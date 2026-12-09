@@ -54,6 +54,13 @@ class AuthService {
 
   final List<UserAccount> _accounts = [];
   bool _loaded = false;
+  String? _currentUserEmail;
+
+  String? get currentUserEmail => _currentUserEmail;
+
+  void clearCurrentUser() {
+    _currentUserEmail = null;
+  }
 
   Future<void> init() async {
     if (_loaded) return;
@@ -144,6 +151,7 @@ class AuthService {
         if (account.password != password) {
           return AuthResult.error('Incorrect email or password.');
         }
+        _currentUserEmail = account.email;
         return AuthResult.ok(account);
       }
     }
@@ -154,6 +162,7 @@ class AuthService {
   Future<void> reset() async {
     _accounts.clear();
     _loaded = false;
+    _currentUserEmail = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storageKey);
