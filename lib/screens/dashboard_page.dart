@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../constants/colors.dart';
+import '../repositories/food_repository.dart';
 import 'profile_page.dart';
 import 'settings_page.dart';
 import 'package:flutter_application_1/models/food_item.dart';
@@ -65,8 +66,32 @@ class _DashboardPageState extends State<DashboardPage>
     super.initState();
     _userName = widget.userName;
     WidgetsBinding.instance.addObserver(this);
-    _foodItems.addAll(widget.initialItems ?? _defaultFoodItems());
+    final rawItems = widget.initialItems ?? _defaultFoodItems();
+    _foodItems.addAll(rawItems.map(FoodRepository.instance.ensureId));
     _checkExpiredItems();
+    FoodRepository.instance.rescheduleAll(_foodItems);
+    if (widget.initialItems == null) {
+      _loadPersistedState();
+    }
+  }
+
+  Future<void> _loadPersistedState() async {
+    final saved = await FoodRepository.instance.loadState();
+    if (!mounted) return;
+    if (saved == null) {
+      await FoodRepository.instance.saveState(_foodItems, _historyEntries);
+      return;
+    }
+    setState(() {
+      _foodItems
+        ..clear()
+        ..addAll(saved.items);
+      _historyEntries
+        ..clear()
+        ..addAll(saved.history);
+      _checkExpiredItems();
+    });
+    FoodRepository.instance.rescheduleAll(_foodItems);
   }
 
   @override
@@ -123,6 +148,7 @@ class _DashboardPageState extends State<DashboardPage>
       if (!alreadyRecorded) {
         _recordHistory(item, HistoryStatus.expired);
       }
+      FoodRepository.instance.removeItem(item);
       _foodItems.remove(item);
     }
   }
@@ -155,10 +181,28 @@ class _DashboardPageState extends State<DashboardPage>
     if (!mounted) return;
     if (item == null) return;
 
+    final savedItem = FoodRepository.instance.ensureId(item);
+
     setState(() {
-      _foodItems.add(item);
+      _foodItems.add(savedItem);
       _checkExpiredItems();
     });
+    FoodRepository.instance.saveState(_foodItems, _historyEntries);
+
+    final addResult = await FoodRepository.instance.addItem(savedItem);
+    if (!mounted) return;
+
+    if (!addResult.notificationScheduled) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Bahan tersimpan, tetapi pengingat nonaktif karena izin notifikasi ditolak.',
+            ),
+          ),
+        );
+    }
   }
 
   Future<void> _addFoodAgain(HistoryEntry entry) async {
@@ -191,25 +235,32 @@ class _DashboardPageState extends State<DashboardPage>
       final int index = _foodItems.indexOf(item);
 
       if (result is FoodItem) {
+        final updatedItem = result.id != null
+            ? FoodRepository.instance.ensureId(result)
+            : result.copyWith(id: item.id);
         // Hasil edit: ganti item lama di posisi yang sama.
         if (index == -1) {
-          _foodItems.add(result);
+          _foodItems.add(updatedItem);
         } else {
-          _foodItems[index] = result;
+          _foodItems[index] = updatedItem;
         }
         _checkExpiredItems();
+        FoodRepository.instance.updateItem(item, updatedItem);
       } else if (result == kFoodDetailsUsed) {
         if (index != -1) {
           _recordHistory(item, HistoryStatus.used);
           _foodItems.removeAt(index);
+          FoodRepository.instance.removeItem(item);
         }
       } else if (result == kFoodDetailsDeleted) {
         if (index != -1) {
           _recordHistory(item, HistoryStatus.deleted);
           _foodItems.removeAt(index);
+          FoodRepository.instance.removeItem(item);
         }
       }
     });
+    FoodRepository.instance.saveState(_foodItems, _historyEntries);
   }
 
   @override

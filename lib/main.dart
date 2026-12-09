@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'constants/colors.dart';
 import 'screens/splash_screen.dart';
+import 'services/auth_service.dart';
+import 'services/notification_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AuthService.instance.init();
+  await NotificationService.instance.init();
   runApp(const FoodSaverApp());
 }
 
@@ -14,6 +19,7 @@ class FoodSaverApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'FoodSaver',
+      scrollBehavior: const _NoStretchScrollBehavior(),
       theme: ThemeData(
         primaryColor: kPrimaryGreen,
         scaffoldBackgroundColor: kBgColor,
@@ -26,5 +32,18 @@ class FoodSaverApp extends StatelessWidget {
       ),
       home: const SplashScreen(), // Memanggil layar pertama
     );
+  }
+}
+
+class _NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const _NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    return child;
   }
 }

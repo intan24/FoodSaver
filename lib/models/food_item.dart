@@ -1,15 +1,49 @@
 class FoodItem {
+  final int? id;
   final String name;
   final String location;
   final DateTime expiry;
   final String emoji;
 
   const FoodItem({
+    this.id,
     required this.name,
     required this.location,
     required this.expiry,
     required this.emoji,
   });
+
+  FoodItem copyWith({
+    int? id,
+    String? name,
+    String? location,
+    DateTime? expiry,
+    String? emoji,
+  }) {
+    return FoodItem(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      location: location ?? this.location,
+      expiry: expiry ?? this.expiry,
+      emoji: emoji ?? this.emoji,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'location': location,
+    'expiry': expiry.toIso8601String(),
+    'emoji': emoji,
+  };
+
+  factory FoodItem.fromJson(Map<String, dynamic> json) => FoodItem(
+    id: json['id'] as int?,
+    name: (json['name'] as String?) ?? '',
+    location: (json['location'] as String?) ?? 'Shared Fridge',
+    expiry: DateTime.tryParse((json['expiry'] as String?) ?? '') ?? DateTime.now(),
+    emoji: (json['emoji'] as String?) ?? '🍽️',
+  );
 
   /// Sisa hari dari hari ini sampai tanggal kedaluwarsa.
   int get daysLeft {

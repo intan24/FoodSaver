@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_application_1/screens/dashboard_page.dart';
 import 'package:flutter_application_1/screens/login_page.dart';
@@ -7,8 +8,9 @@ import 'package:flutter_application_1/screens/register_page.dart';
 import 'package:flutter_application_1/services/auth_service.dart';
 
 void main() {
-  setUp(() {
-    AuthService.instance.reset();
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    await AuthService.instance.reset();
   });
 
   testWidgets('Cannot log in without creating an account first', (

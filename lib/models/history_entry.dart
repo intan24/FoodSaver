@@ -18,4 +18,25 @@ class HistoryEntry {
     required this.status,
     required this.date,
   });
+
+  Map<String, dynamic> toJson() => {
+    'item': item.toJson(),
+    'status': status.name,
+    'date': date.toIso8601String(),
+  };
+
+  factory HistoryEntry.fromJson(Map<String, dynamic> json) {
+    final statusName = json['status'] as String?;
+    final status = HistoryStatus.values.firstWhere(
+      (s) => s.name == statusName,
+      orElse: () => HistoryStatus.deleted,
+    );
+    return HistoryEntry(
+      item: FoodItem.fromJson(
+        (json['item'] as Map<String, dynamic>?) ?? const {},
+      ),
+      status: status,
+      date: DateTime.tryParse((json['date'] as String?) ?? '') ?? DateTime.now(),
+    );
+  }
 }
