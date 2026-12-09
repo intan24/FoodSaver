@@ -244,6 +244,17 @@ class _DashboardPageState extends State<DashboardPage>
     FoodRepository.instance.saveState(_foodItems, _historyEntries);
   }
 
+  void _clearHistory(HistoryStatus? status) {
+    setState(() {
+      if (status == null) {
+        _historyEntries.clear();
+      } else {
+        _historyEntries.removeWhere((e) => e.status == status);
+      }
+    });
+    FoodRepository.instance.saveState(_foodItems, _historyEntries);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -281,6 +292,7 @@ class _DashboardPageState extends State<DashboardPage>
         return StatsPage(
           historyEntries: _historyEntries,
           onAddAgain: _addFoodAgain,
+          onClearHistory: _clearHistory,
         );
       case 2:
         return SettingsPage(

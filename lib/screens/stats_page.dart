@@ -9,11 +9,13 @@ import 'package:flutter_application_1/widgets/info_row.dart';
 class StatsPage extends StatefulWidget {
   final List<HistoryEntry> historyEntries;
   final ValueChanged<HistoryEntry>? onAddAgain;
+  final ValueChanged<HistoryStatus?>? onClearHistory;
 
   const StatsPage({
     super.key,
     required this.historyEntries,
     this.onAddAgain,
+    this.onClearHistory,
   });
 
   @override
@@ -66,6 +68,59 @@ class _StatsPageState extends State<StatsPage> {
           background: kDangerBg,
           foreground: kDanger,
         );
+    }
+  }
+
+  HistoryStatus? get _activeFilterStatus {
+    switch (_activeFilter) {
+      case 'Used':
+        return HistoryStatus.used;
+      case 'Deleted':
+        return HistoryStatus.deleted;
+      case 'Expired':
+        return HistoryStatus.expired;
+      default:
+        return null;
+    }
+  }
+
+  Future<void> _confirmClearHistory(BuildContext context, int count) async {
+    final filterLabel = _activeFilter == 'All' ? 'All' : _activeFilter;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'Clear $filterLabel History',
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            color: kDarkGreen,
+          ),
+        ),
+        content: Text(
+          _activeFilter == 'All'
+              ? 'Remove all $count ${count == 1 ? 'item' : 'items'} from history?'
+              : 'Remove all $count ${_activeFilter.toLowerCase()} ${count == 1 ? 'item' : 'items'} from history?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel', style: TextStyle(color: kGreyText)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(
+              'Clear',
+              style: TextStyle(color: kDanger, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      widget.onClearHistory?.call(_activeFilterStatus);
     }
   }
 
@@ -284,9 +339,44 @@ class _StatsPageState extends State<StatsPage> {
                   color: kDarkGreen,
                 ),
               ),
-              Text(
-                itemCountLabel,
-                style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (filteredEntries.isNotEmpty &&
+                      widget.onClearHistory != null) ...[
+                    TextButton.icon(
+                      onPressed: () => _confirmClearHistory(
+                        context,
+                        filteredEntries.length,
+                      ),
+                      icon: const Icon(
+                        Icons.delete_sweep_outlined,
+                        size: 18,
+                        color: kDanger,
+                      ),
+                      label: Text(
+                        _activeFilter == 'All'
+                            ? 'Clear All'
+                            : 'Clear $_activeFilter',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: kDanger,
+                        ),
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(
+                    itemCountLabel,
+                    style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+                  ),
+                ],
               ),
             ],
           ),
